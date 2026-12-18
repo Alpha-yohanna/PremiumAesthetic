@@ -274,7 +274,8 @@ const compiled = routes.map(([method, pattern, handler]) => {
   return { method, re, keys, handler }
 })
 
-const server = createServer(async (req, res) => {
+/** Handles one request. Used by the standalone server below and by Vercel (api/index.js). */
+export async function handleRequest(req, res) {
   const url = new URL(req.url, 'http://localhost')
   try {
     if (!url.pathname.startsWith('/api/')) {
@@ -298,9 +299,16 @@ const server = createServer(async (req, res) => {
     console.error('[server] unexpected error', err)
     return sendJson(res, 500, { error: 'Something went wrong. Please try again.' })
   }
-})
+}
 
-server.listen(CONFIG.port, () => {
+const server = createServer(handleRequest)
+
+// On Vercel (which sets VERCEL=1) each request runs in a serverless function
+// (api/index.js): there is no port to listen on and no process that stays up
+// for timers. Locally (`npm run dev`, `npm start`, tests) nothing changes.
+const ON_VERCEL = Boolean(process.env.VERCEL)
+
+if (!ON_VERCEL) server.listen(CONFIG.port, () => {
   const pay = paymentStatus()
     .map((p) => `${p.label}: ${p.available ? p.mode : 'not configured'}`)
     .join(', ')
@@ -321,7 +329,8 @@ server.listen(CONFIG.port, () => {
 })
 
 // Closes payments nobody came back for, and picks up any whose webhook was lost.
-setInterval(() => settleStalePayments().catch((err) => console.error('[payments] stale check failed:', err.message)), 10 * 60_000).unref()
+// Not on Vercel: a function is frozen between requests, so the timer would not run.
+if (!ON_VERCEL) setInterval(() => settleStalePayments().catch((err) => console.error('[payments] stale check failed:', err.message)), 10 * 60_000).unref()
 
 // Exported for integration tests (server/tests/auth.test.mjs).
 export default server

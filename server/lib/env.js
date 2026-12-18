@@ -40,9 +40,9 @@ export const CONFIG = {
     secretKey: env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '',
   },
   paystack: {
-    secretKey: env.PAYSTACK_SECRET_KEY || '',
+    secretKey: (env.PAYSTACK_SECRET_KEY || '').trim(),
     // Real money stays off until this is switched on deliberately.
-    allowLive: env.PAYSTACK_ALLOW_LIVE === 'true',
+    allowLive: (env.PAYSTACK_ALLOW_LIVE || '').trim().toLowerCase() === 'true',
   },
   flutterwave: {
     // FLUTTERWAVE_… are the names used before; they still work.

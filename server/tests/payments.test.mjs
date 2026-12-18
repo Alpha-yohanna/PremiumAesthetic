@@ -11,6 +11,7 @@ import { join } from 'node:path'
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'psa-test-'))
 process.env.SUPABASE_SECRET_KEY = '' // always the JSON-file store, whatever .env says
 process.env.PAYSTACK_SECRET_KEY = 'sk_test_simulated'
+process.env.PAYSTACK_ALLOW_LIVE = 'false' // whatever .env says
 process.env.ALLOW_PLACEHOLDER_PRODUCTS = 'true'
 
 // ---- simulated Paystack
