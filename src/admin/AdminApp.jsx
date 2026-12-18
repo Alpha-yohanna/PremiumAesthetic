@@ -8,6 +8,7 @@ import EmptyState from './components/ui/EmptyState'
 import AdminLayout from './components/layout/AdminLayout'
 import Login from './pages/auth/Login'
 import ForgotPassword from './pages/auth/ForgotPassword'
+import ResetPassword from './pages/auth/ResetPassword'
 import Dashboard from './pages/Dashboard'
 import Products from './pages/products/Products'
 import ProductEditor from './pages/products/ProductEditor'
@@ -73,6 +74,7 @@ export default function AdminApp() {
         <Routes>
           <Route path="login" element={<Login />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
+          <Route path="reset-password" element={<ResetPassword />} />
           <Route
             element={
               <RequireAdmin>

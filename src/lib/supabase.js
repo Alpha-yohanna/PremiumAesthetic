@@ -15,7 +15,15 @@ export const supabaseConfigured = Boolean(url && anonKey)
 
 export const supabase = supabaseConfigured
   ? createClient(url, anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'psa-customer-auth' },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        // Email links for /admin pages belong to the admin session (see
+        // src/admin/services/authService.js), so this client leaves them alone.
+        detectSessionInUrl: (url, params) =>
+          !url.pathname.startsWith('/admin') && Boolean(params.access_token || params.error || params.error_description || params.error_code),
+        storageKey: 'psa-customer-auth',
+      },
     })
   : null
 

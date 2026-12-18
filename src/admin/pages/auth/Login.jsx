@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import AuthShell from './AuthShell'
 import Button from '../../components/ui/Button'
 import { Checkbox, FormField, Input } from '../../components/ui/Form'
@@ -58,6 +58,13 @@ export default function Login() {
       <p className="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-gold-ink">Admin portal</p>
       <h1 className="mt-2 font-serif text-[2.1rem] leading-tight">Sign in to your dashboard</h1>
       <p className="mt-2 text-[0.875rem] text-stone">Manage products, orders, payments and customers for your store.</p>
+
+      {location.state?.passwordReset && !authError && (
+        <div role="status" className="mt-6 flex items-start gap-2.5 rounded-xl border border-mint-ink/25 bg-mint px-4 py-3 text-[0.82rem] text-mint-ink">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+          Your password has been reset. Sign in with your new password.
+        </div>
+      )}
 
       {authError && (
         <div role="alert" className="mt-6 flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger/5 px-4 py-3 text-[0.82rem] text-danger">

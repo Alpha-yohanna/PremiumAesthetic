@@ -79,8 +79,52 @@ export async function signOut() {
 }
 
 export async function requestPasswordReset(email) {
-  const { error } = await client().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/account/reset-password` })
+  const { error } = await client().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/admin/reset-password` })
   // Never reveal whether an address exists; only report genuine failures.
   if (error && /fetch|network|rate limit|too many/i.test(error.message)) throw new AuthError(friendly(error.message))
   return { email }
+}
+
+// ---------------------------------------------------------------- password recovery
+// The emailed link goes through Supabase, which checks that it is genuine,
+// unexpired and unused, then returns here with a short-lived recovery session
+// in the URL fragment (or an error). The fragment is removed from the address
+// bar at once and never logged. Admin rights are still checked at sign-in.
+
+export const LINK_INVALID = 'This reset link is invalid, has expired or has already been used. Please request a new one.'
+let recovery = null
+
+/** Starts the recovery session from the link the user arrived with. Throws AuthError if the link is not usable. */
+export function beginPasswordRecovery() {
+  // Once per visit: the fragment is consumed on the first call.
+  recovery ??= (async () => {
+    const sb = client()
+    const params = new URLSearchParams(window.location.hash.slice(1))
+    if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    const accessToken = params.get('access_token')
+    const refreshToken = params.get('refresh_token')
+    if (params.get('error') || params.get('error_code') || params.get('type') !== 'recovery' || !accessToken || !refreshToken) {
+      throw new AuthError(LINK_INVALID)
+    }
+    rememberAdmin(false) // this session lives only in this tab
+    const { error } = await sb.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+    if (error) throw new AuthError(/fetch|network/i.test(error.message) ? friendly(error.message) : LINK_INVALID)
+  })()
+  return recovery
+}
+
+/** Saves the new password for the recovering account, then ends the recovery session. */
+export async function completePasswordReset(password) {
+  const sb = client()
+  const { data } = await sb.auth.getSession()
+  if (!data.session) throw new AuthError(LINK_INVALID)
+  const { error } = await sb.auth.updateUser({ password })
+  if (error) {
+    if (/different from the old/i.test(error.message)) throw new AuthError('Choose a password you have not used for this account before.')
+    if (/weak|at least|characters|pwned/i.test(error.message)) throw new AuthError(`That password is not strong enough: ${error.message}`)
+    if (/expired|invalid|jwt|session/i.test(error.message)) throw new AuthError(LINK_INVALID)
+    throw new AuthError(friendly(error.message))
+  }
+  await sb.auth.signOut({ scope: 'local' })
+  recovery = null
 }
